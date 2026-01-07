@@ -154,11 +154,45 @@ async function del(id, owner){
 }
 
 load();
+  <hr>
+
+<input type="file" id="file">
+<button onclick="uploadImage()">Upload Image</button>
+
+<div id="result"></div>
+async function uploadImage() {
+  const file = document.getElementById("file").files[0];
+  if (!file) {
+    alert("Image select karo");
+    return;
+  }
+
+  const fileName = Date.now() + "_" + file.name;
+
+  const { error } = await supabase
+    .storage
+    .from("images")
+    .upload(fileName, file);
+
+  if (error) {
+    alert("Upload failed");
+    console.log(error);
+  } else {
+    const url =
+      "https://jobexyrsstfvknrulczu.supabase.co/storage/v1/object/public/images/" +
+      fileName;
+
+    document.getElementById("result").innerHTML =
+      `<img src="${url}" style="max-width:300px;">`;
+  }
+}
+
 </script>
 <img src="images.jpg" alt="Sketch" style="max-width:100%;">
 
 </body>
 </html>
+
 
 
 
