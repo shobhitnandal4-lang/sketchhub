@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SketchHub</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#f2f2f2;
+  text-align:center;
+}
+h2{
+  margin-top:10px;
+}
+.card{
+  background:#fff;
+  margin:12px auto;
+  padding:10px;
+  border-radius:12px;
+  width:260px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.2);
+}
+img{
+  width:240px;
+  border-radius:8px;
+}
+button{
+  background:#4CAF50;
+  color:white;
+  border:none;
+  border-radius:6px;
+  padding:6px 12px;
+  margin:4px;
+  cursor:pointer;
+}
+button:hover{
+  background:#43a047;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🎨 SketchHub</h2>
+
+<input type="file" id="file">
+<br><br>
+<button onclick="upload()">Upload</button>
+
+<div id="gallery"></div>
+
+<script>
+// CONNECT SUPABASE
+const supabase = supabase.createClient(
+  "https://jobexyrsstfvknrulczu.supabase.co",
+  "sb_publishable_yCmxKeUT922MSRSlJJRyAw_KV9voqE_"
+);
+
+// SIMPLE USER ID (NO LOGIN)
+let uid = localStorage.getItem("uid");
+if(!uid){
+  uid = crypto.randomUUID();
+  localStorage.setItem("uid", uid);
+}
+
+// UPLOAD IMAGE
+async function upload(){
+  const file = document.getElementById("file").files[0];
+  if(!file){
+    alert("Select image first");
+    return;
+  }
+
+  const fileName = Date.now() + "_" + file.name;
+
+  const { error } = await supabase
+    .storage
+    .from("images")
+    .upload(fileName, file);
+
+  if(error){
+    alert("Upload error");
+    return;
+  }
+
+  const { data } = supabase
+    .storage
+    .from("images")
+    .getPublicUrl(fileName);
+
+  await supabase.from("posts").insert({
+    image_url: data.publicUrl,
+    owner: uid,
+    likes: 0,
+    dislikes: 0
+  });
+
+  load();
+}
+
+// LOAD ALL IMAGES
+async function load(){
+  const { data } = await supabase
+    .from("posts")
+    .select("*")
+    .order("id", { ascending: false });
+
+  gallery.innerHTML = "";
+
+  data.forEach(p=>{
+    gallery.innerHTML += `
+      <div class="card">
+        <img src="${p.image_url}">
+        <br>
+        👍 ${p.likes} &nbsp; 👎 ${p.dislikes}
+        <br>
+        <button onclick="like(${p.id})">Like</button>
+        <button onclick="dislike(${p.id})">Dislike</button>
+        <button onclick="del(${p.id},'${p.owner}')">Delete</button>
+      </div>
+    `;
+  });
+}
+
+// LIKE
+async function like(id){
+  const { data } = await supabase.from("posts").select("likes").eq("id",id).single();
+  await supabase.from("posts").update({ likes: data.likes + 1 }).eq("id",id);
+  load();
+}
+
+// DISLIKE
+async function dislike(id){
+  const { data } = await supabase.from("posts").select("dislikes").eq("id",id).single();
+  await supabase.from("posts").update({ dislikes: data.dislikes + 1 }).eq("id",id);
+  load();
+}
+
+// DELETE (ONLY OWNER)
+async function del(id, owner){
+  if(owner !== uid){
+    alert("Only uploader can delete");
+    return;
+  }
+  await supabase.from("posts").delete().eq("id",id);
+  load();
+}
+
+load();
+</script>
+
+</body>
+</html>
+
