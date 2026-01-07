@@ -40,6 +40,17 @@ button:hover{
   background:#43a047;
 }
 </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const supabaseUrl = "https://jobexyrsstfvknrulczu.supabase.co";
+  const supabaseKey = "sb_publishable_yCmxKeUT922MSRSlJJRyAw_KV9voqE_";
+
+  const supabase = supabaseJs.createClient(
+    supabaseUrl,
+    supabaseKey
+  );
+</script>
+
 </head>
 
 <body>
@@ -192,6 +203,7 @@ async function uploadImage() {
 
 </body>
 </html>
+
 
 
 
